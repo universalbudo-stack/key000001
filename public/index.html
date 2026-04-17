@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bank of Technology</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #c9a84c; --gold-light: #e8c96a; --gold-dim: #8a6e2f;
+      --bg: #0a0a0a; --bg-card: #141414; --bg-card2: #1c1c1c;
+      --border: #2a2a2a; --border-gold: #c9a84c44;
+      --text: #e0e0e0; --text-muted: #888; --text-dim: #555;
+      --red: #c0392b;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; min-height: 100vh; line-height: 1.6; }
+    header { border-bottom: 1px solid var(--border-gold); padding: 20px 40px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, #111 0%, var(--bg) 100%); }
+    .header-logo .sub { font-size: 10px; letter-spacing: 4px; color: var(--gold-dim); text-transform: uppercase; display: block; }
+    .header-logo .main { font-size: 22px; letter-spacing: 3px; color: var(--gold); font-weight: 300; display: block; }
+    .mode-toggle-wrap { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-muted); }
+    .toggle-switch { position: relative; width: 52px; height: 26px; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider { position: absolute; inset: 0; background: var(--bg-card2); border: 1px solid var(--border); border-radius: 26px; cursor: pointer; transition: background .3s, border-color .3s; }
+    .toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: var(--text-dim); border-radius: 50%; transition: transform .3s, background .3s; }
+    .toggle-switch input:checked + .toggle-slider { background: #1a1500; border-color: var(--gold-dim); }
+    .toggle-switch input:checked + .toggle-slider::before { transform: translateX(26px); background: var(--gold); }
+    .mode-label { color: var(--text-muted); transition: color .3s; }
+    .mode-label.active { color: var(--gold); }
+    main { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+    .section-title { font-size: 11px; letter-spacing: 3px; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 12px; }
+    .input-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 28px; margin-bottom: 24px; }
+    textarea { width: 100%; min-height: 140px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 14px; padding: 14px; resize: vertical; font-family: inherit; line-height: 1.7; transition: border-color .2s; outline: none; }
+    textarea:focus { border-color: var(--gold-dim); }
+    textarea::placeholder { color: var(--text-dim); }
+    .companies-section { margin-top: 24px; }
+    .company-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .company-item { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 8px 12px; font-size: 14px; animation: fadeIn .2s ease; }
+    .company-item .company-num { color: var(--gold-dim); font-size: 11px; width: 16px; flex-shrink: 0; }
+    .company-item .company-name { flex: 1; }
+    .company-remove { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 4px; transition: color .2s; }
+    .company-remove:hover { color: var(--red); }
+    .add-company-row { display: flex; gap: 8px; }
+    .add-company-row input { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 14px; padding: 10px 14px; font-family: inherit; outline: none; transition: border-color .2s; }
+    .add-company-row input:focus { border-color: var(--gold-dim); }
+    .add-company-row input::placeholder { color: var(--text-dim); }
+    .btn-add { background: var(--bg-card2); border: 1px solid var(--border); color: var(--gold); font-size: 13px; padding: 10px 18px; border-radius: 3px; cursor: pointer; transition: background .2s, border-color .2s; white-space: nowrap; font-family: inherit; }
+    .btn-add:hover { background: #222; border-color: var(--gold-dim); }
+    .btn-add:disabled { opacity: .35; cursor: not-allowed; }
+    .company-hint { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+    .run-wrap { text-align: center; margin-top: 32px; }
+    .btn-run { background: linear-gradient(135deg, #1a1200, #2a1e00); border: 1px solid var(--gold-dim); color: var(--gold); font-size: 14px; letter-spacing: 2px; padding: 14px 44px; border-radius: 3px; cursor: pointer; font-family: inherit; transition: background .2s, border-color .2s, color .2s, box-shadow .2s; text-transform: uppercase; }
+    .btn-run:hover:not(:disabled) { background: linear-gradient(135deg, #221900, #3a2a00); border-color: var(--gold); color: var(--gold-light); box-shadow: 0 0 20px #c9a84c22; }
+    .btn-run:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-run.loading { animation: pulse 1.2s ease-in-out infinite; }
+    .loading-wrap { text-align: center; padding: 48px; color: var(--text-muted); font-size: 13px; letter-spacing: 2px; }
+    .spinner { width: 36px; height: 36px; border: 2px solid var(--border); border-top-color: var(--gold); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 16px; }
+    #results { margin-top: 40px; }
+    .result-summary { background: linear-gradient(135deg, #0f0e00, #141200); border: 1px solid var(--gold-dim); border-radius: 4px; padding: 20px 24px; margin-bottom: 24px; font-size: 14px; color: var(--text-muted); line-height: 1.8; }
+    .result-summary strong { color: var(--gold-light); }
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+    @media (max-width: 600px) { .result-grid { grid-template-columns: 1fr; } }
+    .result-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; cursor: pointer; transition: border-color .2s; }
+    .result-card:hover, .result-card.open { border-color: var(--gold-dim); }
+    .result-card-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; }
+    .result-card-title { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
+    .result-card-right { display: flex; align-items: center; gap: 12px; }
+    .score-badge { font-size: 20px; font-weight: 300; color: var(--gold); min-width: 42px; text-align: right; }
+    .chevron { color: var(--text-dim); font-size: 12px; transition: transform .3s; }
+    .result-card.open .chevron { transform: rotate(180deg); }
+    .result-card-desc { padding: 0 18px 14px; font-size: 13px; color: var(--text-muted); }
+    .result-card-detail { display: none; padding: 14px 18px 18px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); background: var(--bg); line-height: 1.8; }
+    .result-card.open .result-card-detail { display: block; }
+    .score-bar-wrap { padding: 0 18px 16px; }
+    .score-bar-bg { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+    .score-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold-dim), var(--gold)); border-radius: 2px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+    .companies-results { display: flex; flex-direction: column; gap: 12px; }
+    .company-result-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; cursor: pointer; transition: border-color .2s; }
+    .company-result-card:hover, .company-result-card.open { border-color: var(--gold-dim); }
+    .company-result-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px; }
+    .company-result-name { font-size: 16px; font-weight: 400; color: var(--text); }
+    .company-match-score { display: flex; align-items: baseline; gap: 4px; }
+    .company-match-score .num { font-size: 24px; font-weight: 300; color: var(--gold); }
+    .company-match-score .unit { font-size: 11px; color: var(--gold-dim); }
+    .company-result-body { display: none; padding: 16px 18px 18px; border-top: 1px solid var(--border); background: var(--bg); }
+    .company-result-card.open .company-result-body { display: block; }
+    .company-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+    @media (max-width: 600px) { .company-detail-grid { grid-template-columns: 1fr; } }
+    .company-detail-item { display: flex; flex-direction: column; gap: 4px; }
+    .company-detail-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--gold-dim); }
+    .company-detail-value { font-size: 13px; color: var(--text-muted); line-height: 1.7; }
+    .company-match-reason { font-size: 13px; color: var(--text-muted); line-height: 1.7; margin-bottom: 14px; }
+    .error-box { background: #1a0505; border: 1px solid #5a1010; border-radius: 4px; padding: 16px 20px; color: #e88; font-size: 13px; margin-top: 24px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideDown { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .anim-in { animation: slideDown .4s ease both; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-logo">
+    <span class="sub">Technology Transfer Platform</span>
+    <span class="main">Bank of Technology</span>
+  </div>
+  <div class="mode-toggle-wrap">
+    <span class="mode-label" id="label-mock">Mock</span>
+    <label class="toggle-switch">
+      <input type="checkbox" id="mode-toggle">
+      <span class="toggle-slider"></span>
+    </label>
+    <span class="mode-label" id="label-ai">AI</span>
+  </div>
+</header>
+
+<main>
+  <div class="input-card">
+    <div class="section-title">技術・発明の説明</div>
+    <textarea id="tech-text" placeholder="評価したい技術や発明の概要を入力してください。特許内容、研究成果、プロセス技術、素材特性など、できるだけ詳しく記述してください。"></textarea>
+    <div class="companies-section">
+      <div class="section-title" style="margin-top:24px">対象企業（最大4社）</div>
+      <div class="company-list" id="company-list"></div>
+      <div class="add-company-row">
+        <input type="text" id="company-input" placeholder="企業名を入力" maxlength="50">
+        <button class="btn-add" id="btn-add-company">+ 追加</button>
+      </div>
+      <p class="company-hint" id="company-hint">企業を追加してください（最大4社）</p>
+    </div>
+  </div>
+  <div class="run-wrap">
+    <button class="btn-run" id="btn-run">評価・マッチングを実行</button>
+  </div>
+  <div id="results"></div>
+</main>
+
+<script>
+  let companies = [];
+  let isAIMode = false;
+
+  const modeToggle = document.getElementById('mode-toggle');
+  const labelMock = document.getElementById('label-mock');
+  const labelAI = document.getElementById('label-ai');
+
+  modeToggle.addEventListener('change', () => {
+    isAIMode = modeToggle.checked;
+    labelMock.classList.toggle('active', !isAIMode);
+    labelAI.classList.toggle('active', isAIMode);
+  });
+  labelMock.classList.add('active');
+
+  const companyList = document.getElementById('company-list');
+  const companyInput = document.getElementById('company-input');
+  const btnAdd = document.getElementById('btn-add-company');
+  const companyHint = document.getElementById('company-hint');
+
+  function renderCompanies() {
+    companyList.innerHTML = '';
+    companies.forEach((name, i) => {
+      const item = document.createElement('div');
+      item.className = 'company-item';
+      item.innerHTML = `<span class="company-num">${i+1}.</span><span class="company-name">${esc(name)}</span><button class="company-remove" data-index="${i}" title="削除">×</button>`;
+      companyList.appendChild(item);
+    });
+    companyList.querySelectorAll('.company-remove').forEach(btn => {
+      btn.addEventListener('click', () => { companies.splice(parseInt(btn.dataset.index), 1); renderCompanies(); });
+    });
+    btnAdd.disabled = companies.length >= 4;
+    companyHint.textContent = companies.length >= 4 ? '最大4社まで追加できます' : `企業を追加してください（${companies.length}/4）`;
+  }
+
+  function addCompany() {
+    const name = companyInput.value.trim();
+    if (!name || companies.length >= 4 || companies.includes(name)) { companyInput.select(); return; }
+    companies.push(name);
+    companyInput.value = '';
+    renderCompanies();
+  }
+
+  btnAdd.addEventListener('click', addCompany);
+  companyInput.addEventListener('keydown', e => { if (e.key === 'Enter') addCompany(); });
+  renderCompanies();
+
+  const btnRun = document.getElementById('btn-run');
+  const resultsDiv = document.getElementById('results');
+
+  btnRun.addEventListener('click', async () => {
+    const techText = document.getElementById('tech-text').value.trim();
+    if (!techText) { alert('技術・発明の説明を入力してください。'); return; }
+    if (companies.length === 0) { alert('評価対象企業を1社以上追加してください。'); return; }
+    btnRun.disabled = true;
+    btnRun.classList.add('loading');
+    resultsDiv.innerHTML = `<div class="loading-wrap"><div class="spinner"></div>${isAIMode ? 'AI評価を実行中...' : 'モックデータを生成中...'}</div>`;
+    try {
+      const data = isAIMode ? await runAI(techText, companies) : await runMock();
+      renderResults(data);
+    } catch (err) {
+      resultsDiv.innerHTML = `<div class="error-box">エラーが発生しました: ${esc(err.message)}</div>`;
+    } finally {
+      btnRun.disabled = false;
+      btnRun.classList.remove('loading');
+    }
+  });
+
+  async function runAI(techText, companies) {
+    const prompt = `あなたは技術移転・産業化評価の専門家です。以下の技術・発明について、技術隣接性・ノウハウ・暗黙知を含む詳細な産業化評価を行い、指定企業とのマッチング分析を実施してください。
+
+【技術・発明の説明】
+${techText}
+
+【評価対象企業】
+${companies.join('、')}
+
+以下のJSON形式のみで回答してください（コードブロック不要、JSONのみ）:
+{
+  "summary": "技術の概要と総合評価（2〜3文）",
+  "technology_adjacency": {"score": <0〜100>, "description": "概要（1〜2文）", "details": "詳細（3〜5文）"},
+  "knowhow": {"score": <0〜100>, "description": "概要（1〜2文）", "details": "詳細（3〜5文）"},
+  "tacit_knowledge": {"score": <0〜100>, "description": "概要（1〜2文）", "details": "詳細（3〜5文）"},
+  "industrialization": {"score": <0〜100>, "description": "概要（1〜2文）", "details": "詳細（3〜5文）"},
+  "companies": [${companies.map(c => `{"name":"${c}","match_score":<0〜100>,"match_reason":"マッチング理由","synergy":"シナジー効果","challenges":"課題・リスク"}`).join(',')}]
+}`;
+
+    const res = await fetch('/api/evaluate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 2048, messages: [{ role: 'user', content: prompt }] })
+    });
+    const result = await res.json();
+    if (result.error) throw new Error(typeof result.error === 'object' ? result.error.message : result.error);
+    const text = result.content[0].text;
+    try { return JSON.parse(text); } catch {
+      const m = text.match(/\{[\s\S]*\}/);
+      if (m) return JSON.parse(m[0]);
+      throw new Error('AIの応答をパースできませんでした。');
+    }
+  }
+
+  async function runMock() {
+    await new Promise(r => setTimeout(r, 1200));
+    return {
+      summary: '入力された技術は高いイノベーションポテンシャルを持ち、複数の産業分野への応用が期待されます。産業化の優先度は高いと評価されます。',
+      technology_adjacency: { score: 82, description: '既存の製造技術と高い隣接性を持ちます。', details: '既存設備の約60%を活用可能。半導体・精密機械・化学合成の3分野との技術的オーバーラップが確認されています。' },
+      knowhow: { score: 71, description: 'プロセス管理に関する重要なノウハウが蓄積されています。', details: '文書化可能な部分が約70%。残り30%は熟練技術者による実地指導が必要。習得期間は6〜12ヶ月。' },
+      tacit_knowledge: { score: 58, description: '一部の工程に高度な暗黙知が存在します。', details: '仕上げ工程における判断基準は経験則に依存。移転には1〜2年の現場共同作業が必要。' },
+      industrialization: { score: 76, description: '市場規模・量産性ともに高く、3〜5年での商業化が現実的です。', details: '国内市場規模は年間2,000〜3,000億円。量産化の主な課題は原材料の安定調達と品質管理の標準化。' },
+      companies: companies.map((name, i) => ({
+        name, match_score: [88, 74, 61, 79][i] ?? 70,
+        match_reason: `${name}は強固なサプライチェーンと既存顧客基盤を保有しており、技術の早期商業化に適した環境が整っています。`,
+        synergy: `${name}の製造ネットワークと組み合わせることで生産コストを20〜30%削減できる可能性があります。`,
+        challenges: '統合プロセスにおける組織文化の差異と既存製品ラインとのカニバリゼーションリスクが課題です。'
+      }))
+    };
+  }
+
+  function renderResults(data) {
+    const evalItems = [
+      { key: 'technology_adjacency', label: '技術隣接性' },
+      { key: 'knowhow', label: 'ノウハウ' },
+      { key: 'tacit_knowledge', label: '暗黙知' },
+      { key: 'industrialization', label: '産業化ポテンシャル' }
+    ];
+    const gridCards = evalItems.map(item => {
+      const d = data[item.key];
+      return `<div class="result-card" onclick="toggleCard(this)">
+        <div class="result-card-header"><span class="result-card-title">${item.label}</span><div class="result-card-right"><span class="score-badge">${d.score}</span><span class="chevron">▼</span></div></div>
+        <div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" style="width:0%" data-score="${d.score}"></div></div></div>
+        <div class="result-card-desc">${esc(d.description)}</div>
+        <div class="result-card-detail">${esc(d.details)}</div>
+      </div>`;
+    }).join('');
+    const companyCards = data.companies.map(c => `
+      <div class="company-result-card" onclick="toggleCard(this)">
+        <div class="company-result-header"><span class="company-result-name">${esc(c.name)}</span><div class="company-match-score"><span class="num">${c.match_score}</span><span class="unit">/ 100</span><span class="chevron" style="margin-left:8px;font-size:12px;color:var(--text-dim)">▼</span></div></div>
+        <div class="score-bar-wrap" style="padding:0 18px 14px"><div class="score-bar-bg"><div class="score-bar-fill" style="width:0%" data-score="${c.match_score}"></div></div></div>
+        <div class="company-result-body">
+          <p class="company-match-reason">${esc(c.match_reason)}</p>
+          <div class="company-detail-grid">
+            <div class="company-detail-item"><span class="company-detail-label">シナジー効果</span><span class="company-detail-value">${esc(c.synergy)}</span></div>
+            <div class="company-detail-item"><span class="company-detail-label">課題・リスク</span><span class="company-detail-value">${esc(c.challenges)}</span></div>
+          </div>
+        </div>
+      </div>`).join('');
+    resultsDiv.innerHTML = `<div class="anim-in">
+      <div class="result-summary"><strong>総合評価：</strong>${esc(data.summary)}</div>
+      <div class="section-title">評価指標</div>
+      <div class="result-grid">${gridCards}</div>
+      <div class="section-title" style="margin-top:28px">企業マッチング</div>
+      <div class="companies-results">${companyCards}</div>
+    </div>`;
+    requestAnimationFrame(() => {
+      document.querySelectorAll('.score-bar-fill').forEach(bar => {
+        setTimeout(() => { bar.style.width = parseInt(bar.dataset.score) + '%'; }, 100);
+      });
+    });
+  }
+
+  function toggleCard(el) { el.classList.toggle('open'); }
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
